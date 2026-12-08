@@ -11,14 +11,21 @@ const searchEngines = [
 
 interface SearchBarProps {
   variant?: 'inline' | 'dialog'
+  value?: string
+  onValueChange?: (value: string) => void
   onSearched?: () => void
   onSiteSearch?: (keyword: string) => void
   autoFocus?: boolean
 }
 
-export function SearchBar({ variant = 'inline', onSearched, onSiteSearch, autoFocus }: SearchBarProps) {
-  const [selectedEngine, setSelectedEngine] = useState('site')
-  const [searchKeyword, setSearchKeyword] = useState('')
+export function SearchBar({ variant = 'inline', value, onValueChange, onSearched, onSiteSearch, autoFocus }: SearchBarProps) {
+  const [selectedEngine, setSelectedEngine] = useState(() => {
+    const savedEngine = window.localStorage.getItem(SEARCH_ENGINE_STORAGE_KEY)
+    return searchEngines.find((engine) => engine.key === savedEngine)?.key ?? 'site'
+  })
+  const [localKeyword, setLocalKeyword] = useState('')
+  const searchKeyword = value ?? localKeyword
+  const isInline = variant === 'inline'
   const [isEngineMenuOpen, setIsEngineMenuOpen] = useState(false)
   const [activeEngineIndex, setActiveEngineIndex] = useState(0)
   const engineListboxId = useId()
@@ -30,12 +37,10 @@ export function SearchBar({ variant = 'inline', onSearched, onSiteSearch, autoFo
   const isSiteSearch = selectedEngine === 'site'
   const searchPlaceholder = isSiteSearch ? '搜索站内卡片标题...' : '输入想搜索的内容...'
 
-  useEffect(() => {
-    const savedEngine = window.localStorage.getItem(SEARCH_ENGINE_STORAGE_KEY)
-    if (searchEngines.some((engine) => engine.key === savedEngine)) {
-      setSelectedEngine(savedEngine || 'site')
-    }
-  }, [])
+  function setSearchKeyword(keyword: string) {
+    if (value === undefined) setLocalKeyword(keyword)
+    onValueChange?.(keyword)
+  }
 
   useEffect(() => {
     if (autoFocus) {
@@ -108,7 +113,7 @@ export function SearchBar({ variant = 'inline', onSearched, onSiteSearch, autoFo
   }
 
   return (
-    <form className={`search-panel${variant === 'dialog' ? ' search-panel--dialog' : ''}`} onSubmit={handleSearch}>
+    <form className={`search-panel search-panel--${variant}`} role="search" aria-label="站内与网页搜索" onSubmit={handleSearch}>
       <div
         ref={engineSelectRef}
         className={`search-engine-select${isEngineMenuOpen ? ' search-engine-select--open' : ''}`}
@@ -122,7 +127,7 @@ export function SearchBar({ variant = 'inline', onSearched, onSiteSearch, autoFo
           ref={engineToggleRef}
           className="search-engine-toggle"
           type="button"
-          aria-label="选择搜索引擎"
+          aria-label={`搜索范围：${engine.name}`}
           aria-haspopup="listbox"
           aria-expanded={isEngineMenuOpen}
           aria-controls={engineListboxId}
@@ -156,7 +161,7 @@ export function SearchBar({ variant = 'inline', onSearched, onSiteSearch, autoFo
             }
           }}
         >
-          {engine.name}
+          {isInline ? engine.name.replace(/搜索$/, '') : engine.name}
         </button>
         {isEngineMenuOpen && (
           <div id={engineListboxId} className="search-engine-menu" role="listbox" aria-label="搜索引擎">
@@ -179,6 +184,7 @@ export function SearchBar({ variant = 'inline', onSearched, onSiteSearch, autoFo
         <input
           ref={inputRef}
           value={searchKeyword}
+          enterKeyHint="search"
           placeholder={searchPlaceholder}
           aria-label="搜索内容"
           onChange={(event) => setSearchKeyword(event.target.value)}
@@ -196,6 +202,7 @@ export function SearchBar({ variant = 'inline', onSearched, onSiteSearch, autoFo
             d="M10.5 4a6.5 6.5 0 0 1 5.18 10.43l3.45 3.44a.9.9 0 1 1-1.27 1.27l-3.45-3.45A6.5 6.5 0 1 1 10.5 4Zm0 1.8a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4Z"
           />
         </svg>
+        {isInline && <span>搜索</span>}
       </button>
     </form>
   )

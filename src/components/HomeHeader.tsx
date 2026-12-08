@@ -13,10 +13,14 @@ export function HomeHeader({ categoryCount, siteCount, onOpenSearch }: HomeHeade
   return (
     <PageHero description={APP_CONFIG.SITE_DESCRIPTION}>
       <div className="page-hero__badges">
-        <span className="hero-badge">{categoryCount} 分类</span>
-        <span className="hero-badge">{siteCount} 站点</span>
-        <button type="button" className="hero-badge hero-search-button" aria-label="搜索站点" title="搜索站点" onClick={onOpenSearch}>
-          <Icon icon={FAB_ICONS.search} />
+        {siteCount > 0 && (
+          <>
+            <span className="hero-badge">{categoryCount} 分类</span>
+            <span className="hero-badge">{siteCount} 站点</span>
+          </>
+        )}
+        <button type="button" className="hero-badge hero-search-button" aria-label="搜索" title="搜索" aria-haspopup="dialog" onClick={onOpenSearch}>
+          <Icon icon={FAB_ICONS.search} aria-hidden="true" />
         </button>
       </div>
     </PageHero>

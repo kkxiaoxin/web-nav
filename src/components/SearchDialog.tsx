@@ -3,10 +3,12 @@ import { SearchBar } from './SearchBar'
 interface SearchDialogProps {
   open: boolean
   onClose: () => void
+  value: string
+  onValueChange: (value: string) => void
   onSiteSearch: (keyword: string) => void
 }
 
-export function SearchDialog({ open, onClose, onSiteSearch }: SearchDialogProps) {
+export function SearchDialog({ open, onClose, value, onValueChange, onSiteSearch }: SearchDialogProps) {
   if (!open) return null
 
   return (
@@ -25,7 +27,14 @@ export function SearchDialog({ open, onClose, onSiteSearch }: SearchDialogProps)
           </button>
         </div>
         <div className="search-dialog__body">
-          <SearchBar variant="dialog" autoFocus onSearched={onClose} onSiteSearch={onSiteSearch} />
+          <SearchBar
+            variant="dialog"
+            autoFocus
+            value={value}
+            onValueChange={onValueChange}
+            onSearched={onClose}
+            onSiteSearch={onSiteSearch}
+          />
         </div>
       </div>
     </div>

@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import animalsSrc from './assets/img/animals.png'
 import { SiteBackdrop } from './components/SiteBackdrop'
+import { APP_CONFIG } from './config/app'
 import { Home } from './pages/Home'
 import { MarkdownViewer } from './pages/MarkdownViewer'
-import { getAppPath, getPublicFilePath, isWithinBasePath, stripBasePath } from './utils/prefix'
+import { getAppPath, isWithinBasePath, stripBasePath } from './utils/prefix'
 
 function withThemeTransition(callback: () => void) {
   const doc = document.documentElement
@@ -36,11 +37,6 @@ export function App() {
     window.localStorage.setItem('theme', isDark ? 'dark' : 'light')
   }, [isDark])
 
-  useEffect(() => {
-    const backdropImage = getPublicFilePath('/background.jpg')
-    document.documentElement.style.setProperty('--backdrop-image', `url("${backdropImage}")`)
-  }, [])
-
   const appStyle = useMemo(
     () =>
       ({
@@ -58,9 +54,9 @@ export function App() {
 
   return (
     <div id="app" className={isDark ? 'app--dark' : ''} style={appStyle}>
-      <SiteBackdrop />
+      {APP_CONFIG.SHOW_BACKGROUND === 0 ? null : <SiteBackdrop />}
       {route.name === 'markdown' ? (
-        <MarkdownViewer path={route.path} />
+        <MarkdownViewer path={route.path} isDark={isDark} onToggleTheme={toggleTheme} />
       ) : route.name === 'home' ? (
         <Home isDark={isDark} onToggleTheme={toggleTheme} />
       ) : (

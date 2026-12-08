@@ -4,10 +4,11 @@ import type { HeadingItem, NavCategory } from '../types'
 interface MarkdownOutlineProps {
   headings: HeadingItem[]
   activeHeadingId?: string
+  onClose?: () => void
   onSelect: (headingId: string) => void
 }
 
-export function MarkdownOutline({ headings, activeHeadingId = '', onSelect }: MarkdownOutlineProps) {
+export function MarkdownOutline({ headings, activeHeadingId = '', onClose, onSelect }: MarkdownOutlineProps) {
   const [collapsedHeadingIds, setCollapsedHeadingIds] = useState<string[]>([])
 
   const visibleHeadings = useMemo(() => {
@@ -54,7 +55,10 @@ export function MarkdownOutline({ headings, activeHeadingId = '', onSelect }: Ma
   }
 
   return (
-    <aside className="vitepress-sidebar-outline">
+    <aside
+      className={onClose ? 'vitepress-sidebar-outline open' : 'vitepress-sidebar-outline'}
+      onKeyDown={(event) => { if (event.key === 'Escape') onClose?.() }}
+    >
       <nav className="outline-nav" aria-label="文档目录">
         <div className="outline-header">
           <div className="outline-title">目录</div>
@@ -63,6 +67,7 @@ export function MarkdownOutline({ headings, activeHeadingId = '', onSelect }: Ma
               {isAnyHeadingExpanded ? '折叠' : '展开'}
             </button>
           )}
+          {onClose && <button className="mobile-outline-close" type="button" aria-label="关闭目录" title="关闭目录" autoFocus onClick={onClose} />}
         </div>
         {headings.length ? (
           <ul className="outline-list">

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { CardItem } from '../components/CardItem'
+import { CategoryNumber } from '../components/CategoryNumber'
 
 import { FloatingBlock } from '../components/FloatingBlock'
 
@@ -12,7 +13,7 @@ import { SearchDialog } from '../components/SearchDialog'
 
 import { HomeHeader } from '../components/HomeHeader'
 
-import { HomeCategoryNav } from '../components/HomeCategoryNav'
+import { HomeCategoryNav, scrollToHomeAnchor } from '../components/HomeCategoryNav'
 
 import type { NavCard, NavCategory } from '../types'
 
@@ -22,13 +23,9 @@ import { countCardsInCategories, filterCardsByKeyword } from '../utils/siteSearc
 
 
 
-const categoryAccents = [
-  { light: '#2368d8', dark: '#4a9aef' },
-  { light: '#7550c7', dark: '#9b7bf0' },
-  { light: '#b85718', dark: '#f18a3d' },
-  { light: '#987000', dark: '#d9ad32' },
-  { light: '#137d85', dark: '#34b9bf' },
-  { light: '#557b22', dark: '#8abb49' },
+const categoryBadgeColors = [
+  '#5b8def', '#e07c4a', '#4ecdc4', '#c77dff', '#f4a261', '#2ec4b6', '#e76f8a', '#7b9acc', '#84cc16', '#f59e0b',
+  '#06b6d4', '#a78bfa', '#fb7185', '#34d399', '#60a5fa', '#f472b6', '#38bdf8', '#fbbf24', '#818cf8', '#2dd4bf',
 ]
 
 
@@ -50,6 +47,8 @@ export function Home({ isDark, onToggleTheme }: HomeProps) {
   const [navOutlineOpen, setNavOutlineOpen] = useState(false)
 
   const [searchDialogOpen, setSearchDialogOpen] = useState(false)
+  const [searchInput, setSearchInput] = useState('')
+  const searchTriggerRef = useRef<HTMLElement | null>(null)
 
   const [siteSearchKeyword, setSiteSearchKeyword] = useState('')
 
@@ -72,8 +71,7 @@ export function Home({ isDark, onToggleTheme }: HomeProps) {
   const indexedCategories = useMemo(() => cardData.map((category, order) => ({
     ...category,
     order,
-    accent: categoryAccents[order % categoryAccents.length][isDark ? 'dark' : 'light'],
-  })), [cardData, isDark])
+  })), [cardData])
 
   const displayCardData = useMemo(() => filterCardsByKeyword(indexedCategories, siteSearchKeyword), [indexedCategories, siteSearchKeyword])
 
@@ -85,18 +83,24 @@ export function Home({ isDark, onToggleTheme }: HomeProps) {
 
 
 
-  function scrollToNav(navId: string, behavior: ScrollBehavior = 'smooth') {
-
-    const element = document.getElementById(navId)
-
-    if (!element) return
-
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    element.scrollIntoView({ behavior: reduceMotion ? 'instant' : behavior, block: 'start' })
-
+  function scrollToNav(navId: string) {
+    scrollToHomeAnchor(navId)
     setNavOutlineOpen(false)
+  }
 
+  function openSearchDialog() {
+    searchTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setSearchDialogOpen(true)
+  }
+
+  function closeSearchDialog() {
+    setSearchDialogOpen(false)
+    searchTriggerRef.current?.focus({ preventScroll: true })
+  }
+
+  function clearSiteSearch() {
+    setSearchInput('')
+    setSiteSearchKeyword('')
   }
 
 
@@ -121,22 +125,20 @@ export function Home({ isDark, onToggleTheme }: HomeProps) {
 
   return (
 
-    <div className="home-container">
+    <div className="home-container home-container--category-nav">
 
       <div className="app-layout home-layout">
         <div className="home-main">
-          <HomeHeader categoryCount={displayCardData.length} siteCount={totalCardCount} onOpenSearch={() => setSearchDialogOpen(true)} />
+          <HomeHeader categoryCount={displayCardData.length} siteCount={totalCardCount} onOpenSearch={openSearchDialog} />
 
           <main className="main-content">
-            <HomeCategoryNav categories={displayCardData} onSelect={(navId) => scrollToNav(navId, 'instant')} />
-
             {isSiteSearchActive && (
 
               <p className="site-search-summary glass-surface">
 
                 站内搜索「<span className="site-search-keyword">{siteSearchKeyword}</span>」， 共找到 <strong>{totalCardCount}</strong> 个卡片
 
-                <button type="button" className="site-search-clear" onClick={() => setSiteSearchKeyword('')}>
+                <button type="button" className="site-search-clear" onClick={clearSiteSearch}>
 
                   清除
 
@@ -152,7 +154,7 @@ export function Home({ isDark, onToggleTheme }: HomeProps) {
 
                 未找到标题包含「{siteSearchKeyword}」的卡片
 
-                <button type="button" className="site-search-clear" onClick={() => setSiteSearchKeyword('')}>
+                <button type="button" className="site-search-clear" onClick={clearSiteSearch}>
 
                   清除搜索
 
@@ -164,10 +166,12 @@ export function Home({ isDark, onToggleTheme }: HomeProps) {
 
 
 
+            <HomeCategoryNav categories={displayCardData} />
             <div className="card-grid">
 
               {displayCardData.map((category, index) => {
-                const { order, accent } = category
+                const accent = categoryBadgeColors[index % categoryBadgeColors.length]
+                const { order } = category
 
                 return (
 
@@ -175,13 +179,10 @@ export function Home({ isDark, onToggleTheme }: HomeProps) {
 
                     <div className="friend-group-header">
                       <h2 id={`nav-category-title-${index}`} className="friend-group-title">
-                        <span className="friend-group-index" aria-hidden="true">{String(order + 1).padStart(2, '0')}</span>
+                        <CategoryNumber index={index} />
                         <span>{category.title}</span>
                       </h2>
-                      <div className="friend-group-meta">
-                        <p className="friend-group-desc">这里有 {category.menu?.length || 0} 个神秘的网站等待探索</p>
-                        <span className="friend-group-badge">{category.menu?.length || 0} sites</span>
-                      </div>
+                      <span className="friend-group-badge">{category.menu?.length || 0} sites</span>
                     </div>
 
                     <div className="friend-grid">
@@ -216,7 +217,7 @@ export function Home({ isDark, onToggleTheme }: HomeProps) {
         isDark={isDark}
         navEnabled={displayCardData.length > 0}
         onToggleTheme={onToggleTheme}
-        onOpenSearch={() => setSearchDialogOpen(true)}
+        onOpenSearch={openSearchDialog}
         onOpenNav={() => setNavOutlineOpen(true)}
       />
 
@@ -224,13 +225,18 @@ export function Home({ isDark, onToggleTheme }: HomeProps) {
 
         open={searchDialogOpen}
 
-        onClose={() => setSearchDialogOpen(false)}
+        onClose={closeSearchDialog}
+        value={searchInput}
+        onValueChange={setSearchInput}
 
         onSiteSearch={(keyword) => {
 
           setSiteSearchKeyword(keyword)
 
-          if (keyword) window.scrollTo({ top: 0, behavior: 'smooth' })
+          if (keyword) {
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            window.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' })
+          }
 
         }}
 

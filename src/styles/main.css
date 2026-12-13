@@ -1461,14 +1461,14 @@ html.theme-dark .friend-status-tag--down,
   width: 3rem;
   height: 3rem;
   overflow: hidden;
-  border-radius: 1rem;
+  border-radius: 50%;
 }
 
 .friend-avatar {
   width: 100%;
   height: 100%;
   border: 2px solid color-mix(in srgb, var(--border) 60%, transparent);
-  border-radius: 1rem;
+  border-radius: inherit;
   object-fit: cover;
   transition: border-color 0.3s ease;
 }

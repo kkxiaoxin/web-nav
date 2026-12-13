@@ -23,6 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 *.zip
+.tmp/
+.openidea/
 
 tsconfig.node.tsbuildinfo
 tsconfig.tsbuildinfo
